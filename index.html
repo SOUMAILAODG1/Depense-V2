@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#1a5276" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Dépenses" />
+  <title>Fiche de dépenses</title>
+  <style>
+    :root {
+      --blue-dark:  #1a5276;
+      --blue-mid:   #2980b9;
+      --blue-light: #d6eaf8;
+      --green-mid:  #27ae60;
+      --red:        #c0392b;
+      --purple:     #6c3483;
+      --gray-bg:    #f4f6f8;
+      --gray-border:#dde1e7;
+      --text:       #1c1c1e;
+      --text-muted: #6b7280;
+      --white:      #ffffff;
+      --radius:     12px;
+      --radius-sm:  8px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--gray-bg); color: var(--text); min-height: 100dvh; max-width: 480px; margin: 0 auto; }
+
+    /* ── Header ── */
+    header { background: var(--blue-dark); color: white; padding: 12px 16px 10px; position: sticky; top: 0; z-index: 50; }
+    .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .app-title { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+    .header-btns { display: flex; gap: 6px; align-items: center; }
+    .hbtn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); color: rgba(255,255,255,0.85); border-radius: var(--radius-sm); padding: 4px 9px; font-size: 11px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+    .hbtn:active { background: rgba(255,255,255,0.25); }
+    .nav-date { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .nav-btn { background: rgba(255,255,255,0.15); border: none; color: white; width: 30px; height: 30px; border-radius: 50%; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .nav-btn:active { background: rgba(255,255,255,0.3); }
+    #date-label { font-size: 13px; font-weight: 500; flex: 1; text-align: center; }
+
+    /* ── KPI grid ── */
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+    .kpi-box { background: rgba(255,255,255,0.1); border-radius: var(--radius-sm); padding: 7px 8px; text-align: center; }
+    .kpi-label { font-size: 9px; color: rgba(255,255,255,0.65); margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.4px; line-height: 1.2; }
+    .kpi-val { font-size: 12px; font-weight: 700; line-height: 1.2; }
+    .kpi-val.green { color: #6ee7a0; }
+    .kpi-val.red   { color: #f87171; }
+    .kpi-val.white { color: #fff; }
+    .kpi-val.amber { color: #fcd34d; }
+
+    /* ── Wallet inline ── */
+    .wallet-row { display: flex; gap: 5px; margin-top: 7px; align-items: center; }
+    .wallet-row input { flex: 1; padding: 6px 9px; border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.1); color: white; font-size: 13px; }
+    .wallet-row input::placeholder { color: rgba(255,255,255,0.45); }
+    .wallet-row button { background: rgba(255,255,255,0.18); border: none; color: white; border-radius: var(--radius-sm); padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .wallet-row button:active { background: rgba(255,255,255,0.32); }
+    #wallet-toggle { background: none; border: none; color: rgba(255,255,255,0.65); font-size: 11px; cursor: pointer; text-decoration: underline; padding: 0; display: block; text-align: right; margin-top: 4px; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; background: var(--white); border-bottom: 1px solid var(--gray-border); overflow-x: auto; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { flex-shrink: 0; padding: 11px 12px; font-size: 12px; font-weight: 500; color: var(--text-muted); text-align: center; border-bottom: 2px solid transparent; cursor: pointer; background: none; border-top: none; border-left: none; border-right: none; }
+    .tab.active { color: var(--blue-dark); border-bottom-color: var(--blue-dark); }
+
+    /* ── Content ── */
+    .content { padding: 14px; }
+    .form-card { background: var(--white); border-radius: var(--radius); border: 1px solid var(--gray-border); padding: 14px; margin-bottom: 12px; }
+    .form-title { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; }
+    .field select, .field input { width: 100%; padding: 10px 12px; border: 1px solid var(--gray-border); border-radius: var(--radius-sm); font-size: 15px; background: var(--white); color: var(--text); -webkit-appearance: none; appearance: none; }
+    .field select:focus, .field input:focus { outline: none; border-color: var(--blue-mid); }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-add { width: 100%; padding: 12px; background: var(--blue-dark); color: white; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn-add:active { background: var(--blue-mid); }
+    .section-title { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .empty { text-align: center; padding: 32px 16px; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+    .empty-icon { font-size: 30px; margin-bottom: 8px; }
+
+    /* ── Entry list ── */
+    .entry-list { display: flex; flex-direction: column; gap: 7px; }
+    .entry-item { background: var(--white); border-radius: var(--radius-sm); border: 1px solid var(--gray-border); padding: 10px 12px; display: flex; align-items: center; gap: 9px; }
+    .entry-num { width: 22px; height: 22px; border-radius: 50%; background: var(--gray-bg); font-size: 10px; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .entry-info { flex: 1; min-width: 0; }
+    .entry-cat { font-size: 13px; font-weight: 600; }
+    .entry-note { font-size: 11px; color: var(--text-muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .entry-right { text-align: right; flex-shrink: 0; }
+    .entry-amount { font-size: 13px; font-weight: 700; color: var(--blue-dark); }
+    .entry-cumul { font-size: 10px; color: var(--text-muted); }
+    .entry-actions { display: flex; gap: 2px; flex-shrink: 0; }
+    .btn-edit { background: none; border: none; color: var(--blue-mid); font-size: 14px; cursor: pointer; padding: 4px; }
+    .btn-del  { background: none; border: none; color: var(--gray-border); font-size: 16px; cursor: pointer; padding: 4px; }
+    .btn-del:active { color: var(--red); }
+
+    /* ── Résumé ── */
+    .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cat-card { background: var(--white); border-radius: var(--radius-sm); border: 1px solid var(--gray-border); padding: 11px; }
+    .cat-card-icon { font-size: 18px; margin-bottom: 3px; }
+    .cat-card-label { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-bottom: 3px; }
+    .cat-card-amount { font-size: 14px; font-weight: 700; }
+    .cat-card-pct { font-size: 10px; color: var(--text-muted); }
+
+    /* ── Historique ── */
+    .history-list { display: flex; flex-direction: column; gap: 7px; }
+    .history-day { background: var(--white); border-radius: var(--radius-sm); border: 1px solid var(--gray-border); padding: 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+    .history-day:active { background: var(--gray-bg); }
+    .history-date { font-size: 14px; font-weight: 600; }
+    .history-count { font-size: 11px; color: var(--text-muted); }
+    .history-right { text-align: right; }
+    .history-total { font-size: 14px; font-weight: 700; color: var(--blue-dark); }
+    .history-solde { font-size: 11px; margin-top: 1px; }
+
+    /* ── Stats ── */
+    .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--gray-bg); font-size: 14px; }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-key { color: var(--text-muted); font-size: 13px; }
+    .stat-val { font-weight: 600; }
+    .bar-wrap { height: 5px; background: var(--gray-bg); border-radius: 3px; margin-top: 4px; }
+    .bar-fill { height: 5px; border-radius: 3px; background: var(--blue-mid); }
+
+    /* ── Export ── */
+    .export-btn { display: flex; align-items: center; gap: 14px; background: var(--gray-bg); border: 1px solid var(--gray-border); border-radius: var(--radius-sm); padding: 13px; cursor: pointer; width: 100%; text-align: left; }
+    .export-btn:active { background: var(--blue-light); border-color: var(--blue-mid); }
+    .export-icon { font-size: 24px; flex-shrink: 0; }
+    .export-label { font-size: 14px; font-weight: 600; color: var(--text); }
+    .export-desc  { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .period-btn { background: var(--gray-bg); border: 1px solid var(--gray-border); border-radius: 20px; padding: 5px 11px; font-size: 12px; cursor: pointer; color: var(--text); }
+    .period-btn.active { background: var(--blue-dark); color: white; border-color: var(--blue-dark); }
+
+    /* ── Toast ── */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1c1c1e; color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; display: none; z-index: 999; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+
+    /* ── Modals génériques ── */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: flex-end; justify-content: center; }
+    .sheet { background: var(--white); border-radius: 16px 16px 0 0; width: 100%; max-width: 480px; padding: 18px 16px 32px; max-height: 88dvh; display: flex; flex-direction: column; }
+    .sheet-scroll { overflow-y: auto; flex: 1; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-shrink: 0; }
+    .modal-title { font-size: 16px; font-weight: 600; }
+    .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-muted); line-height: 1; }
+
+    /* ── Modal catégories ── */
+    .modal-input-row { display: flex; gap: 8px; margin-bottom: 12px; flex-shrink: 0; }
+    .modal-input-row input[type="text"]:first-child { width: 48px; text-align: center; font-size: 20px; padding: 9px 4px; flex-shrink: 0; }
+    .modal-input-row input[type="text"]:nth-child(2) { flex: 1; padding: 9px 12px; font-size: 15px; }
+    .modal-input-row input { border: 1px solid var(--gray-border); border-radius: var(--radius-sm); background: var(--white); color: var(--text); }
+    .modal-input-row button { background: var(--blue-dark); color: white; border: none; border-radius: var(--radius-sm); padding: 9px 13px; font-size: 20px; cursor: pointer; flex-shrink: 0; }
+    .cat-modal-row { display: flex; align-items: center; gap: 10px; background: var(--gray-bg); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 6px; }
+    .cat-modal-name { font-size: 14px; flex: 1; }
+    .cat-modal-badge { font-size: 11px; color: var(--text-muted); padding: 3px 8px; border: 1px solid var(--gray-border); border-radius: 20px; }
+    .cat-modal-del { background: none; border: none; color: var(--red); font-size: 18px; cursor: pointer; padding: 2px 6px; line-height: 1; }
+
+    /* ── Modal comptes bancaires ── */
+    .bank-type-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+    .type-virement { background: #e8f4fd; color: #1a5276; }
+    .type-epargne  { background: #e9f7ef; color: #1a6637; }
+    .type-autre    { background: #fef9e7; color: #7d6608; }
+    .bank-card { background: var(--white); border-radius: var(--radius-sm); border: 1px solid var(--gray-border); padding: 13px; margin-bottom: 8px; }
+    .bank-card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+    .bank-card-label { font-size: 14px; font-weight: 600; }
+    .bank-card-balance { font-size: 16px; font-weight: 700; color: var(--blue-dark); text-align: right; }
+    .bank-card-actions { display: flex; gap: 6px; }
+    .bank-op-btn { flex: 1; padding: 8px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; border: 1px solid; cursor: pointer; }
+    .bank-op-btn.add    { background: #e9f7ef; color: var(--green-mid); border-color: #a9dfbf; }
+    .bank-op-btn.remove { background: #fdedec; color: var(--red);       border-color: #f1948a; }
+    .bank-op-btn.del    { background: var(--gray-bg); color: var(--text-muted); border-color: var(--gray-border); font-size: 12px; padding: 8px 10px; flex: 0 0 auto; }
+    .bank-total-row { background: var(--gray-bg); border-radius: var(--radius-sm); padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .bank-total-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .bank-total-val { font-size: 16px; font-weight: 700; color: var(--blue-dark); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="app-title">📒 Mes Dépenses</div>
+    <div class="header-btns">
+      <span style="font-size:10px;color:rgba(255,255,255,0.55)" id="nb-entries"></span>
+      <button class="hbtn" id="btn-bank">🏦 Comptes</button>
+      <button class="hbtn" id="btn-reset">🗑 Réinit.</button>
+    </div>
+  </div>
+  <div class="nav-date">
+    <button class="nav-btn" id="prev-day">&#8592;</button>
+    <div id="date-label">–</div>
+    <button class="nav-btn" id="next-day">&#8594;</button>
+  </div>
+  <!-- KPIs : ligne 1 = Solde · Total dépenses · Dépenses du jour | ligne 2 = Total banque -->
+  <div class="kpi-grid">
+    <div class="kpi-box">
+      <div class="kpi-label">✅ Solde</div>
+      <div class="kpi-val green" id="kpi-solde">0 Fcfa</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-label">📤 Total dépenses</div>
+      <div class="kpi-val red" id="kpi-total-dep">0 Fcfa</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-label">🗓 Dépenses du jour</div>
+      <div class="kpi-val amber" id="kpi-jour">0 Fcfa</div>
+    </div>
+  </div>
+  <div class="kpi-grid" style="grid-template-columns:1fr;margin-top:5px">
+    <div class="kpi-box" style="text-align:left;display:flex;align-items:center;justify-content:space-between;padding:7px 12px">
+      <span class="kpi-label" style="margin-bottom:0">🏦 Total en banque</span>
+      <span class="kpi-val white" id="kpi-bank">0 Fcfa</span>
+    </div>
+  </div>
+  <button id="wallet-toggle">💼 Modifier le portefeuille</button>
+  <div class="wallet-row" id="wallet-edit-row" style="display:none">
+    <input type="number" id="wallet-input" placeholder="Montant Fcfa" inputmode="numeric" min="0" />
+    <button id="wallet-set-btn">Définir</button>
+    <button id="wallet-add-btn">+ Ajouter</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="saisie">Saisie</button>
+  <button class="tab" data-tab="resume">Résumé</button>
+  <button class="tab" data-tab="historique">Historique</button>
+  <button class="tab" data-tab="stats">Stats</button>
+  <button class="tab" data-tab="export">Export</button>
+</div>
+
+<!-- TAB SAISIE -->
+<div class="content" id="tab-saisie">
+  <div class="form-card">
+    <div class="form-title">Nouvelle dépense</div>
+    <div class="field">
+      <label>Catégorie</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="cat-select" style="flex:1"></select>
+        <button id="btn-manage-cat" style="background:var(--gray-bg);border:1px solid var(--gray-border);border-radius:var(--radius-sm);padding:10px 12px;font-size:15px;cursor:pointer;flex-shrink:0;">⚙️</button>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Montant (Fcfa)</label>
+        <input type="number" id="amount-input" placeholder="ex: 2 500" inputmode="numeric" min="0" />
+      </div>
+      <div class="field">
+        <label>Note (optionnel)</label>
+        <input type="text" id="note-input" placeholder="ex: plein moto" maxlength="40" />
+      </div>
+    </div>
+    <button class="btn-add" id="add-btn">+ Ajouter</button>
+  </div>
+  <div class="section-title">Dépenses du jour</div>
+  <div class="entry-list" id="entry-list">
+    <div class="empty"><div class="empty-icon">🧾</div>Aucune dépense enregistrée.</div>
+  </div>
+</div>
+
+<!-- TAB RESUME -->
+<div class="content" id="tab-resume" style="display:none">
+  <div class="section-title" style="margin-bottom:10px">Par catégorie · ce jour</div>
+  <div class="cat-grid" id="cat-grid">
+    <div class="empty" style="grid-column:1/-1">Aucune donnée pour ce jour.</div>
+  </div>
+</div>
+
+<!-- TAB HISTORIQUE -->
+<div class="content" id="tab-historique" style="display:none">
+  <div class="section-title" style="margin-bottom:10px">30 derniers jours</div>
+  <div class="history-list" id="history-list">
+    <div class="empty"><div class="empty-icon">📅</div>Aucun historique.</div>
+  </div>
+</div>
+
+<!-- TAB STATS -->
+<div class="content" id="tab-stats" style="display:none">
+  <div class="form-card">
+    <div class="form-title">Ce mois-ci</div>
+    <div id="stats-monthly"></div>
+  </div>
+  <div class="form-card">
+    <div class="form-title">Top catégories (mois)</div>
+    <div id="stats-catbars"></div>
+  </div>
+</div>
+
+<!-- TAB EXPORT -->
+<div class="content" id="tab-export" style="display:none">
+  <div class="form-card">
+    <div class="form-title">Période à exporter</div>
+    <div class="field-row">
+      <div class="field"><label>Du</label><input type="date" id="export-from" /></div>
+      <div class="field"><label>Au</label><input type="date" id="export-to" /></div>
+    </div>
+    <div class="field">
+      <label>Sélection rapide</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="period-btn" data-period="today">Aujourd'hui</button>
+        <button class="period-btn" data-period="week">Semaine</button>
+        <button class="period-btn" data-period="month">Ce mois</button>
+        <button class="period-btn" data-period="all">Tout</button>
+      </div>
+    </div>
+    <div id="export-count" style="font-size:12px;color:var(--text-muted);margin-top:4px"></div>
+  </div>
+  <div class="form-card">
+    <div class="form-title">Exporter</div>
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <button class="export-btn" id="btn-export-json"><span class="export-icon">📄</span><div><div class="export-label">JSON</div><div class="export-desc">Sauvegarde complète · Importable</div></div></button>
+      <button class="export-btn" id="btn-export-csv"><span class="export-icon">📊</span><div><div class="export-label">CSV</div><div class="export-desc">Compatible Excel / Google Sheets</div></div></button>
+      <button class="export-btn" id="btn-export-pdf"><span class="export-icon">📋</span><div><div class="export-label">PDF</div><div class="export-desc">Rapport imprimable</div></div></button>
+    </div>
+  </div>
+  <div class="form-card">
+    <div class="form-title">Importer une sauvegarde JSON</div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Restaure et fusionne les données depuis un fichier JSON exporté précédemment.</p>
+    <label id="import-label" style="display:block;border:2px dashed var(--gray-border);border-radius:var(--radius-sm);padding:18px;text-align:center;cursor:pointer;font-size:14px;color:var(--text-muted)">
+      📂 Choisir un fichier JSON
+      <input type="file" id="import-file" accept=".json" style="display:none" />
+    </label>
+  </div>
+</div>
+
+<!-- ═══ MODAL ÉDITION DÉPENSE ═══ -->
+<div class="overlay" id="edit-overlay">
+  <div class="sheet" style="max-height:auto">
+    <div class="modal-header">
+      <span class="modal-title">Modifier la dépense</span>
+      <button class="modal-close" id="edit-close">×</button>
+    </div>
+    <div class="field"><label>Catégorie</label><select id="edit-cat-select"></select></div>
+    <div class="field-row">
+      <div class="field"><label>Montant (Fcfa)</label><input type="number" id="edit-amount" inputmode="numeric" min="0" /></div>
+      <div class="field"><label>Note</label><input type="text" id="edit-note" maxlength="40" /></div>
+    </div>
+    <button class="btn-add" id="edit-save-btn" style="margin-top:4px">Enregistrer</button>
+  </div>
+</div>
+
+<!-- ═══ MODAL CATÉGORIES ═══ -->
+<div class="overlay" id="modal-overlay">
+  <div class="sheet">
+    <div class="modal-header">
+      <span class="modal-title">Gérer les catégories</span>
+      <button class="modal-close" id="modal-close">×</button>
+    </div>
+    <div class="modal-input-row">
+      <input type="text" id="new-cat-emoji" maxlength="2" placeholder="🏷️" />
+      <input type="text" id="new-cat-name" placeholder="Nom de la catégorie" maxlength="30" />
+      <button id="btn-add-cat">+</button>
+    </div>
+    <div class="sheet-scroll" id="cat-list-modal"></div>
+  </div>
+</div>
+
+<!-- ═══ MODAL COMPTES BANCAIRES ═══ -->
+<div class="overlay" id="bank-overlay">
+  <div class="sheet">
+    <div class="modal-header">
+      <span class="modal-title">🏦 Mes comptes</span>
+      <button class="modal-close" id="bank-close">×</button>
+    </div>
+    <!-- Total comptes -->
+    <div class="bank-total-row" id="bank-total-row">
+      <span class="bank-total-label">Total en banque</span>
+      <span class="bank-total-val" id="bank-total-val">0 Fcfa</span>
+    </div>
+    <!-- Formulaire ajout compte -->
+    <div class="form-card" style="margin-bottom:12px;flex-shrink:0">
+      <div class="form-title">Nouveau compte</div>
+      <div class="field"><label>Libellé</label><input type="text" id="bank-label" placeholder="ex: ECOBANK Courant" maxlength="40" /></div>
+      <div class="field-row">
+        <div class="field">
+          <label>Type</label>
+          <select id="bank-type">
+            <option value="virement">Virement</option>
+            <option value="epargne">Épargne</option>
+            <option value="autre">Autre</option>
+          </select>
+        </div>
+        <div class="field"><label>Solde initial (Fcfa)</label><input type="number" id="bank-amount" inputmode="numeric" min="0" placeholder="0" /></div>
+      </div>
+      <button class="btn-add" id="bank-add-btn">+ Créer le compte</button>
+    </div>
+    <!-- Liste comptes -->
+    <div class="sheet-scroll" id="bank-list"></div>
+  </div>
+</div>
+
+<!-- ═══ MODAL OPÉRATION BANCAIRE ═══ -->
+<div class="overlay" id="bankop-overlay">
+  <div class="sheet" style="max-height:auto">
+    <div class="modal-header">
+      <span class="modal-title" id="bankop-title">Opération</span>
+      <button class="modal-close" id="bankop-close">×</button>
+    </div>
+    <div class="field"><label>Montant (Fcfa)</label><input type="number" id="bankop-amount" inputmode="numeric" min="0" placeholder="Montant" /></div>
+    <div class="field"><label>Libellé de l'opération</label><input type="text" id="bankop-note" placeholder="ex: Dépôt salaire" maxlength="50" /></div>
+    <button class="btn-add" id="bankop-save-btn" style="margin-top:4px">Confirmer</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ════════════════════════
+   STOCKAGE
+════════════════════════ */
+const SK_DATA  = "dep_data_v3";
+const SK_CATS  = "dep_cats_v3";
+const SK_WAL   = "dep_wal_v3";
+const SK_BANK  = "dep_bank_v3";
+
+let data = {}, categories = [], wallet = 0, bankAccounts = [];
+
+const DEFAULT_CATS = [
+  "⛽ Carburant","🏍️ Moto","💰 Épargne","🤝 Don","🛒 Consommation",
+  "💧 Facture ONEA","💡 Facture SONABEL","🏠 Loyer",
+  "📶 Abonnement connexion","📱 Unité","🛍️ Achat bien","📦 Autre"
+];
+
+function loadAll() {
+  try { data = JSON.parse(localStorage.getItem(SK_DATA)) || {}; } catch { data = {}; }
+  try { const c = JSON.parse(localStorage.getItem(SK_CATS)); categories = Array.isArray(c) && c.length ? c : [...DEFAULT_CATS]; } catch { categories = [...DEFAULT_CATS]; }
+  try { const w = parseFloat(localStorage.getItem(SK_WAL)); wallet = isNaN(w) ? 0 : w; } catch { wallet = 0; }
+  try { const b = JSON.parse(localStorage.getItem(SK_BANK)); bankAccounts = Array.isArray(b) ? b : []; } catch { bankAccounts = []; }
+}
+const saveData  = () => localStorage.setItem(SK_DATA, JSON.stringify(data));
+const saveCats  = () => localStorage.setItem(SK_CATS, JSON.stringify(categories));
+const saveWal   = () => localStorage.setItem(SK_WAL,  String(wallet));
+const saveBank  = () => localStorage.setItem(SK_BANK, JSON.stringify(bankAccounts));
+
+/* ════════════════════════
+   DATE & FORMAT
+════════════════════════ */
+let currentDate = new Date(); currentDate.setHours(0,0,0,0);
+const JOURS = ["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
+const MOIS  = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+
+function dateKey(d) { return d.toISOString().slice(0,10); }
+function formatDate(d) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff  = Math.round((d - today) / 86400000);
+  const pre   = diff === 0 ? "Aujourd'hui · " : diff === -1 ? "Hier · " : "";
+  return pre + JOURS[d.getDay()] + " " + d.getDate() + " " + MOIS[d.getMonth()] + " " + d.getFullYear();
+}
+function dateLabel(k) { const d = new Date(k+"T00:00:00"); return JOURS[d.getDay()]+" "+d.getDate()+" "+MOIS[d.getMonth()]+" "+d.getFullYear(); }
+function fmt(n)      { return Math.round(n).toLocaleString("fr-FR") + " Fcfa"; }
+
+function getEntries()        { return data[dateKey(currentDate)] || []; }
+function totalAllDepenses()  { return Object.values(data).flat().reduce((s,e) => s+e.amount, 0); }
+function totalBank()         { return bankAccounts.reduce((s,a) => s+a.balance, 0); }
+
+/* ════════════════════════
+   HEADER KPIs
+════════════════════════ */
+function renderHeader() {
+  const todayTotal = getEntries().reduce((s,e) => s+e.amount, 0);
+  const allDep     = totalAllDepenses();
+  const solde      = wallet - allDep;
+  const entries    = getEntries();
+  const bankTot    = totalBank();
+
+  document.getElementById("kpi-solde").textContent     = fmt(solde);
+  document.getElementById("kpi-solde").className       = "kpi-val " + (solde >= 0 ? "green" : "red");
+  document.getElementById("kpi-total-dep").textContent = fmt(allDep);
+  document.getElementById("kpi-jour").textContent      = fmt(todayTotal);
+  document.getElementById("kpi-bank").textContent      = fmt(bankTot);
+  document.getElementById("date-label").textContent    = formatDate(currentDate);
+  document.getElementById("nb-entries").textContent    = entries.length ? entries.length + " entrée" + (entries.length>1?"s":"") : "";
+}
+
+/* ════════════════════════
+   PORTEFEUILLE
+════════════════════════ */
+document.getElementById("wallet-toggle").addEventListener("click", () => {
+  const row = document.getElementById("wallet-edit-row");
+  const vis = row.style.display !== "none";
+  row.style.display = vis ? "none" : "flex";
+  document.getElementById("wallet-toggle").textContent = vis ? "💼 Modifier le portefeuille" : "– Masquer";
+  if (!vis) document.getElementById("wallet-input").focus();
+});
+document.getElementById("wallet-set-btn").addEventListener("click", () => {
+  const v = parseFloat(document.getElementById("wallet-input").value);
+  if (isNaN(v)||v<0) { showToast("Montant invalide"); return; }
+  wallet = v; saveWal();
+  document.getElementById("wallet-input").value = "";
+  renderHeader();
+  showToast("Portefeuille : " + fmt(wallet));
+});
+document.getElementById("wallet-add-btn").addEventListener("click", () => {
+  const v = parseFloat(document.getElementById("wallet-input").value);
+  if (isNaN(v)||v<=0) { showToast("Montant invalide"); return; }
+  wallet += v; saveWal();
+  document.getElementById("wallet-input").value = "";
+  renderHeader();
+  showToast("+" + fmt(v) + " → " + fmt(wallet));
+});
+
+/* ════════════════════════
+   COMPTES BANCAIRES
+════════════════════════ */
+function openBankModal() {
+  document.getElementById("bank-overlay").style.display = "flex";
+  renderBankList();
+}
+function closeBankModal() { document.getElementById("bank-overlay").style.display = "none"; }
+
+function renderBankList() {
+  const total = totalBank();
+  document.getElementById("bank-total-val").textContent = fmt(total);
+
+  const list = document.getElementById("bank-list");
+  if (!bankAccounts.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">🏦</div>Aucun compte enregistré.<br>Créez-en un ci-dessus.</div>';
+    return;
+  }
+  list.innerHTML = bankAccounts.map((a, i) => {
+    const typeClass = a.type === "virement" ? "type-virement" : a.type === "epargne" ? "type-epargne" : "type-autre";
+    const typeLabel = a.type === "virement" ? "Virement" : a.type === "epargne" ? "Épargne" : "Autre";
+    return `<div class="bank-card">
+      <div class="bank-card-top">
+        <div>
+          <div class="bank-card-label">${a.label}</div>
+          <span class="bank-type-badge ${typeClass}">${typeLabel}</span>
+        </div>
+        <div class="bank-card-balance">${fmt(a.balance)}</div>
+      </div>
+      <div class="bank-card-actions">
+        <button class="bank-op-btn add"    onclick="openBankOp(${i},'add')">+ Dépôt</button>
+        <button class="bank-op-btn remove" onclick="openBankOp(${i},'remove')">− Retrait</button>
+        <button class="bank-op-btn del"    onclick="deleteBankAccount(${i})">🗑</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+document.getElementById("bank-add-btn").addEventListener("click", () => {
+  const label  = document.getElementById("bank-label").value.trim();
+  const type   = document.getElementById("bank-type").value;
+  const amount = parseFloat(document.getElementById("bank-amount").value) || 0;
+  if (!label) { document.getElementById("bank-label").focus(); showToast("Entrez un libellé"); return; }
+  bankAccounts.push({ id: Date.now(), label, type, balance: Math.round(amount), ops: [] });
+  saveBank();
+  document.getElementById("bank-label").value  = "";
+  document.getElementById("bank-amount").value = "";
+  renderBankList(); renderHeader();
+  showToast("Compte créé ✓");
+});
+
+function deleteBankAccount(i) {
+  if (!confirm(`Supprimer le compte « ${bankAccounts[i].label} » ?`)) return;
+  bankAccounts.splice(i, 1);
+  saveBank(); renderBankList(); renderHeader(); showToast("Compte supprimé");
+}
+
+/* ── Opération bancaire (dépôt / retrait) ── */
+let bankOpIndex = null, bankOpType = null;
+
+function openBankOp(i, type) {
+  bankOpIndex = i; bankOpType = type;
+  const a = bankAccounts[i];
+  document.getElementById("bankop-title").textContent = (type === "add" ? "➕ Dépôt – " : "➖ Retrait – ") + a.label;
+  document.getElementById("bankop-amount").value = "";
+  document.getElementById("bankop-note").value   = "";
+  document.getElementById("bankop-overlay").style.display = "flex";
+  document.getElementById("bankop-amount").focus();
+}
+function closeBankOp() { document.getElementById("bankop-overlay").style.display = "none"; bankOpIndex = null; bankOpType = null; }
+
+document.getElementById("bankop-save-btn").addEventListener("click", () => {
+  if (bankOpIndex === null) return;
+  const v    = parseFloat(document.getElementById("bankop-amount").value);
+  const note = document.getElementById("bankop-note").value.trim();
+  if (!v || v <= 0) { document.getElementById("bankop-amount").focus(); showToast("Montant invalide"); return; }
+  const a = bankAccounts[bankOpIndex];
+  if (bankOpType === "add") {
+    a.balance += Math.round(v);
+  } else {
+    if (v > a.balance) { showToast("Solde insuffisant"); return; }
+    a.balance -= Math.round(v);
+  }
+  a.ops = a.ops || [];
+  a.ops.push({ type: bankOpType, amount: Math.round(v), note, ts: Date.now() });
+  saveBank(); closeBankOp(); renderBankList(); renderHeader();
+  showToast((bankOpType === "add" ? "+" : "-") + fmt(v) + " → " + fmt(a.balance));
+});
+
+document.getElementById("bankop-amount").addEventListener("keydown", e => { if(e.key==="Enter") document.getElementById("bankop-save-btn").click(); });
+document.getElementById("bank-close").addEventListener("click", closeBankModal);
+document.getElementById("bankop-close").addEventListener("click", closeBankOp);
+document.getElementById("bank-overlay").addEventListener("click", e => { if(e.target===document.getElementById("bank-overlay")) closeBankModal(); });
+document.getElementById("bankop-overlay").addEventListener("click", e => { if(e.target===document.getElementById("bankop-overlay")) closeBankOp(); });
+document.getElementById("btn-bank").addEventListener("click", openBankModal);
+
+/* ════════════════════════
+   SELECT CATÉGORIES
+════════════════════════ */
+function buildCatSelect() {
+  [document.getElementById("cat-select"), document.getElementById("edit-cat-select")].forEach(sel => {
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join("");
+    if (categories.includes(prev)) sel.value = prev;
+  });
+}
+
+/* ════════════════════════
+   MODAL CATÉGORIES
+════════════════════════ */
+function openModal()  { document.getElementById("modal-overlay").style.display = "flex"; renderCatModal(); }
+function closeModal() { document.getElementById("modal-overlay").style.display = "none"; }
+
+function renderCatModal() {
+  document.getElementById("cat-list-modal").innerHTML = categories.map((c, i) => {
+    const isDef = DEFAULT_CATS.includes(c);
+    return `<div class="cat-modal-row">
+      <span class="cat-modal-name">${c}</span>
+      ${isDef ? `<span class="cat-modal-badge">défaut</span>` : `<button class="cat-modal-del" onclick="deleteCat(${i})">×</button>`}
+    </div>`;
+  }).join("");
+}
+
+function addCat() {
+  const emoji = document.getElementById("new-cat-emoji").value.trim() || "📌";
+  const name  = document.getElementById("new-cat-name").value.trim();
+  if (!name) { document.getElementById("new-cat-name").focus(); return; }
+  const full = emoji + " " + name;
+  if (categories.includes(full)) { showToast("Catégorie déjà existante"); return; }
+  categories.push(full); saveCats(); buildCatSelect();
+  document.getElementById("cat-select").value = full;
+  document.getElementById("new-cat-emoji").value = "";
+  document.getElementById("new-cat-name").value  = "";
+  renderCatModal(); showToast("Catégorie ajoutée ✓");
+}
+function deleteCat(i) {
+  if (!confirm(`Supprimer « ${categories[i]} » ?`)) return;
+  categories.splice(i,1); saveCats(); buildCatSelect(); renderCatModal(); showToast("Supprimé");
+}
+
+document.getElementById("btn-manage-cat").addEventListener("click", openModal);
+document.getElementById("modal-close").addEventListener("click", closeModal);
+document.getElementById("modal-overlay").addEventListener("click", e => { if(e.target===document.getElementById("modal-overlay")) closeModal(); });
+document.getElementById("btn-add-cat").addEventListener("click", addCat);
+document.getElementById("new-cat-name").addEventListener("keydown", e => { if(e.key==="Enter") addCat(); });
+
+/* ════════════════════════
+   RENDER SAISIE
+════════════════════════ */
+function renderSaisie() {
+  renderHeader();
+  const entries = getEntries();
+  const list = document.getElementById("entry-list");
+  if (!entries.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">🧾</div>Aucune dépense enregistrée.</div>'; return; }
+  let running = 0;
+  list.innerHTML = entries.map((e,i) => {
+    running += e.amount;
+    return `<div class="entry-item">
+      <div class="entry-num">${i+1}</div>
+      <div class="entry-info">
+        <div class="entry-cat">${e.cat}</div>
+        ${e.note ? `<div class="entry-note">${e.note}</div>` : ""}
+      </div>
+      <div class="entry-right">
+        <div class="entry-amount">${fmt(e.amount)}</div>
+        <div class="entry-cumul">cumul: ${fmt(running)}</div>
+      </div>
+      <div class="entry-actions">
+        <button class="btn-edit" onclick="openEditEntry(${i})">✏️</button>
+        <button class="btn-del"  onclick="removeEntry(${i})">×</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* ════════════════════════
+   RENDER RESUME
+════════════════════════ */
+function renderResume() {
+  const entries = getEntries();
+  const total   = entries.reduce((s,e)=>s+e.amount,0);
+  const grid    = document.getElementById("cat-grid");
+  if (!entries.length) { grid.innerHTML='<div class="empty" style="grid-column:1/-1">Aucune donnée pour ce jour.</div>'; return; }
+  const bycat = {};
+  entries.forEach(e => { bycat[e.cat]=(bycat[e.cat]||0)+e.amount; });
+  grid.innerHTML = Object.entries(bycat).sort((a,b)=>b[1]-a[1]).map(([cat,amt]) => {
+    const pct = total ? Math.round(amt/total*100) : 0;
+    const [icon,...rest] = cat.split(" ");
+    return `<div class="cat-card">
+      <div class="cat-card-icon">${icon}</div>
+      <div class="cat-card-label">${rest.join(" ")}</div>
+      <div class="cat-card-amount">${fmt(amt)}</div>
+      <div class="cat-card-pct">${pct}% du total</div>
+    </div>`;
+  }).join("");
+}
+
+/* ════════════════════════
+   RENDER HISTORIQUE
+════════════════════════ */
+function renderHistorique() {
+  const allDaysAsc = Object.keys(data).filter(k=>data[k]&&data[k].length).sort((a,b)=>a.localeCompare(b));
+  const days       = [...allDaysAsc].reverse(); // du plus récent au plus ancien
+  const list       = document.getElementById("history-list");
+  if (!days.length) { list.innerHTML='<div class="empty"><div class="empty-icon">📅</div>Aucun historique.</div>'; return; }
+
+  // Cumul progressif pour le solde à chaque jour
+  let cumDep = 0; const cumByDay = {};
+  allDaysAsc.forEach(k => { cumDep += (data[k]||[]).reduce((s,e)=>s+e.amount,0); cumByDay[k]=cumDep; });
+
+  // Regrouper par mois pour une meilleure lisibilité
+  let lastMonth = "";
+  list.innerHTML = days.map(k => {
+    const entries = data[k]||[];
+    if (!entries.length) return "";
+    const total  = entries.reduce((s,e)=>s+e.amount,0);
+    const solde  = wallet - (cumByDay[k]||0);
+    const sc     = solde >= 0 ? "color:var(--green-mid)" : "color:var(--red)";
+    const month  = k.slice(0,7);
+    const MOIS_L = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+    const mLabel = MOIS_L[parseInt(k.slice(5,7))-1] + " " + k.slice(0,4);
+    let header   = "";
+    if (month !== lastMonth) {
+      lastMonth = month;
+      // Total du mois
+      const mKeys  = allDaysAsc.filter(d=>d.startsWith(month));
+      const mTotal = mKeys.flatMap(d=>data[d]||[]).reduce((s,e)=>s+e.amount,0);
+      header = `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 4px 4px;margin-top:4px">
+        <span style="font-size:12px;font-weight:700;color:var(--blue-dark)">${mLabel}</span>
+        <span style="font-size:11px;color:var(--text-muted)">${fmt(mTotal)}</span>
+      </div>`;
+    }
+    return header + `<div class="history-day" onclick="goToDate('${k}')">
+      <div><div class="history-date">${dateLabel(k)}</div><div class="history-count">${entries.length} dépense${entries.length>1?"s":""}</div></div>
+      <div class="history-right"><div class="history-total">${fmt(total)}</div><div class="history-solde" style="${sc}">solde: ${fmt(solde)}</div></div>
+    </div>`;
+  }).filter(Boolean).join("");
+}
+
+/* ════════════════════════
+   RENDER STATS
+════════════════════════ */
+function renderStats() {
+  // Toutes les données depuis le début
+  const allEntries = Object.values(data).flat();
+  const allTotal   = allEntries.reduce((s,e) => s+e.amount, 0);
+  const allDays    = Object.keys(data).filter(k => data[k].length).length;
+  const avg        = allDays ? Math.round(allTotal / allDays) : 0;
+  const solde      = wallet - totalAllDepenses();
+  const bankTot    = totalBank();
+
+  // Ce mois-ci
+  const monthKey  = new Date().toISOString().slice(0,7);
+  const mEntries  = Object.entries(data).filter(([k]) => k.startsWith(monthKey)).flatMap(([,v]) => v);
+  const mTotal    = mEntries.reduce((s,e) => s+e.amount, 0);
+  const mDays     = Object.keys(data).filter(k => k.startsWith(monthKey) && data[k].length).length;
+
+  document.getElementById("stats-monthly").innerHTML = `
+    <div class="stat-row"><span class="stat-key">💼 Portefeuille</span><span class="stat-val">${fmt(wallet)}</span></div>
+    <div class="stat-row"><span class="stat-key">🏦 Total en banque</span><span class="stat-val">${fmt(bankTot)}</span></div>
+    <div class="stat-row"><span class="stat-key">✅ Solde portefeuille</span><span class="stat-val" style="color:${solde>=0?"var(--green-mid)":"var(--red)"}">${fmt(solde)}</span></div>
+    <div style="height:1px;background:var(--gray-border);margin:6px 0"></div>
+    <div class="stat-row" style="font-size:11px;color:var(--text-muted);padding:4px 0 2px"><span>— Depuis le début —</span></div>
+    <div class="stat-row"><span class="stat-key">📤 Total dépensé</span><span class="stat-val" style="color:var(--red)">${fmt(allTotal)}</span></div>
+    <div class="stat-row"><span class="stat-key">📅 Jours enregistrés</span><span class="stat-val">${allDays} jour${allDays>1?"s":""}</span></div>
+    <div class="stat-row"><span class="stat-key">📊 Moyenne / jour</span><span class="stat-val">${fmt(avg)}</span></div>
+    <div class="stat-row"><span class="stat-key">🔢 Nombre de saisies</span><span class="stat-val">${allEntries.length}</span></div>
+    <div style="height:1px;background:var(--gray-border);margin:6px 0"></div>
+    <div class="stat-row" style="font-size:11px;color:var(--text-muted);padding:4px 0 2px"><span>— Ce mois-ci —</span></div>
+    <div class="stat-row"><span class="stat-key">📤 Dépensé ce mois</span><span class="stat-val" style="color:var(--red)">${fmt(mTotal)}</span></div>
+    <div class="stat-row"><span class="stat-key">📅 Jours ce mois</span><span class="stat-val">${mDays} jour${mDays>1?"s":""}</span></div>
+  `;
+
+  // Top catégories depuis le début
+  const bycat = {};
+  allEntries.forEach(e => { bycat[e.cat]=(bycat[e.cat]||0)+e.amount; });
+  const sorted = Object.entries(bycat).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const maxVal = sorted[0]?.[1]||1;
+  document.getElementById("stats-catbars").innerHTML = sorted.map(([cat,amt]) => {
+    const pct = Math.round(amt/maxVal*100);
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px">
+        <span>${cat}</span><span style="font-weight:600">${fmt(amt)}</span>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("") || '<div style="color:var(--text-muted);font-size:14px">Aucune donnée.</div>';
+}
+
+/* ════════════════════════
+   ACTIONS DÉPENSES
+════════════════════════ */
+function addEntry() {
+  const cat  = document.getElementById("cat-select").value;
+  const amt  = parseFloat(document.getElementById("amount-input").value);
+  const note = document.getElementById("note-input").value.trim();
+  if (!amt||amt<=0) { document.getElementById("amount-input").focus(); showToast("Montant invalide"); return; }
+  const k = dateKey(currentDate);
+  if (!data[k]) data[k]=[];
+  data[k].push({ cat, amount: Math.round(amt), note, ts: Date.now() });
+  saveData();
+  document.getElementById("amount-input").value = "";
+  document.getElementById("note-input").value   = "";
+  renderSaisie(); showToast("Dépense enregistrée ✓");
+}
+
+function removeEntry(i) {
+  const k = dateKey(currentDate);
+  if (!data[k]) return;
+  const e = data[k][i];
+  if (!e||!confirm(`Supprimer « ${e.cat} – ${fmt(e.amount)} » ?`)) return;
+  data[k].splice(i,1);
+  if (!data[k].length) delete data[k];
+  saveData(); renderSaisie(); showToast("Supprimé");
+}
+
+function goToDate(ds) { currentDate = new Date(ds+"T00:00:00"); switchTab("saisie"); renderSaisie(); }
+
+/* ── Édition ── */
+let editIndex = null;
+function openEditEntry(i) {
+  const e = getEntries()[i]; if (!e) return;
+  editIndex = i;
+  buildCatSelect();
+  document.getElementById("edit-cat-select").value = e.cat;
+  document.getElementById("edit-amount").value     = Math.round(e.amount);
+  document.getElementById("edit-note").value       = e.note||"";
+  document.getElementById("edit-overlay").style.display = "flex";
+  document.getElementById("edit-amount").focus();
+}
+function closeEditModal() { document.getElementById("edit-overlay").style.display="none"; editIndex=null; }
+function saveEditEntry() {
+  if (editIndex===null) return;
+  const cat  = document.getElementById("edit-cat-select").value;
+  const amt  = parseFloat(document.getElementById("edit-amount").value);
+  const note = document.getElementById("edit-note").value.trim();
+  if (!amt||amt<=0) { document.getElementById("edit-amount").focus(); showToast("Montant invalide"); return; }
+  const k = dateKey(currentDate);
+  if (!data[k]||!data[k][editIndex]) return;
+  data[k][editIndex] = { ...data[k][editIndex], cat, amount: Math.round(amt), note };
+  saveData(); closeEditModal(); renderSaisie(); showToast("Modifié ✓");
+}
+document.getElementById("edit-close").addEventListener("click", closeEditModal);
+document.getElementById("edit-save-btn").addEventListener("click", saveEditEntry);
+document.getElementById("edit-overlay").addEventListener("click", e => { if(e.target===document.getElementById("edit-overlay")) closeEditModal(); });
+document.getElementById("edit-amount").addEventListener("keydown", e => { if(e.key==="Enter") saveEditEntry(); });
+
+/* ════════════════════════
+   RESET
+════════════════════════ */
+document.getElementById("btn-reset").addEventListener("click", () => {
+  if (!confirm("⚠️ Réinitialiser TOUT ?\n\nDépenses, portefeuille, comptes bancaires et catégories personnalisées seront effacés. Action irréversible.")) return;
+  [SK_DATA,SK_CATS,SK_WAL,SK_BANK].forEach(k=>localStorage.removeItem(k));
+  data=[]; wallet=0; categories=[...DEFAULT_CATS]; bankAccounts=[];
+  data={}; saveData(); saveCats(); saveWal(); saveBank();
+  buildCatSelect(); renderSaisie(); showToast("Application réinitialisée");
+});
+
+/* ════════════════════════
+   EXPORT / IMPORT
+════════════════════════ */
+function getFilteredData() {
+  const from = document.getElementById("export-from").value;
+  const to   = document.getElementById("export-to").value;
+  return Object.keys(data).sort().filter(k => {
+    if (from && k < from) return false;
+    if (to   && k > to)   return false;
+    return data[k]&&data[k].length;
+  });
+}
+function updateExportCount() {
+  const keys = getFilteredData();
+  const n = keys.reduce((s,k)=>s+data[k].length,0);
+  document.getElementById("export-count").textContent = n ? `${n} dépense${n>1?"s":""} sur ${keys.length} jour${keys.length>1?"s":""}` : "Aucune dépense dans cette période";
+}
+function setExportPeriod(p) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const f8 = d => d.toISOString().slice(0,10);
+  document.querySelectorAll(".period-btn").forEach(b=>b.classList.toggle("active",b.dataset.period===p));
+  if (p==="today") { document.getElementById("export-from").value=f8(today); document.getElementById("export-to").value=f8(today); }
+  else if (p==="week") { const m=new Date(today); m.setDate(today.getDate()-today.getDay()+1); document.getElementById("export-from").value=f8(m); document.getElementById("export-to").value=f8(today); }
+  else if (p==="month") { document.getElementById("export-from").value=today.toISOString().slice(0,7)+"-01"; document.getElementById("export-to").value=f8(today); }
+  else { document.getElementById("export-from").value=""; document.getElementById("export-to").value=""; }
+  updateExportCount();
+}
+document.querySelectorAll(".period-btn").forEach(b=>b.addEventListener("click",()=>setExportPeriod(b.dataset.period)));
+document.getElementById("export-from").addEventListener("change",updateExportCount);
+document.getElementById("export-to").addEventListener("change",updateExportCount);
+
+function download(name, content, mime) {
+  const url = URL.createObjectURL(new Blob([content],{type:mime}));
+  const a   = Object.assign(document.createElement("a"),{href:url,download:name});
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},500);
+}
+function exportName(ext) {
+  const {value:f}=document.getElementById("export-from"), {value:t}=document.getElementById("export-to");
+  return `depenses${(f||t)?`_${f||"debut"}_${t||"fin"}`:""}.${ext}`;
+}
+
+document.getElementById("btn-export-json").addEventListener("click", () => {
+  const keys = getFilteredData(); if (!keys.length) { showToast("Aucune donnée"); return; }
+  const subset={}; keys.forEach(k=>{subset[k]=data[k];});
+  download(exportName("json"), JSON.stringify({version:3,wallet,categories,bankAccounts,data:subset},null,2), "application/json");
+  showToast("JSON exporté ✓");
+});
+
+document.getElementById("btn-export-csv").addEventListener("click", () => {
+  const keys = getFilteredData(); if (!keys.length) { showToast("Aucune donnée"); return; }
+  const BOM  = "\uFEFF";
+  const rows = ["Date;Jour;Catégorie;Montant (Fcfa);Note;Cumul jour"];
+  keys.forEach(k => {
+    let cum=0;
+    (data[k]||[]).forEach(e => { cum+=e.amount; rows.push([k,dateLabel(k),`"${e.cat.replace(/"/g,'""')}"`,Math.round(e.amount),`"${(e.note||"").replace(/"/g,'""')}"`,Math.round(cum)].join(";")); });
+  });
+  download(exportName("csv"), BOM+rows.join("\r\n"), "text/csv;charset=utf-8");
+  showToast("CSV exporté ✓");
+});
+
+document.getElementById("btn-export-pdf").addEventListener("click", () => {
+  const keys = getFilteredData(); if (!keys.length) { showToast("Aucune donnée"); return; }
+  const {value:from}=document.getElementById("export-from"),{value:to}=document.getElementById("export-to");
+  const allE = keys.flatMap(k=>data[k]);
+  const totD = allE.reduce((s,e)=>s+e.amount,0);
+  const solde= wallet - totalAllDepenses();
+  const byCat= {}; allE.forEach(e=>{byCat[e.cat]=(byCat[e.cat]||0)+e.amount;});
+  const catRows = Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>
+    `<tr><td>${cat}</td><td style="text-align:right">${Math.round(amt).toLocaleString("fr-FR")} Fcfa</td><td style="text-align:right">${totD?Math.round(amt/totD*100):0}%</td></tr>`).join("");
+  const bankRows = bankAccounts.map(a=>`<tr><td>${a.label}</td><td>${a.type}</td><td style="text-align:right">${Math.round(a.balance).toLocaleString("fr-FR")} Fcfa</td></tr>`).join("");
+  const dayRows  = keys.map(k=>{
+    let cum=0; const tot=(data[k]||[]).reduce((s,e)=>s+e.amount,0);
+    const rows=(data[k]||[]).map((e,i)=>{cum+=e.amount;return `<tr><td style="color:#555">${i+1}</td><td>${e.cat}</td><td>${e.note||""}</td><td style="text-align:right;font-weight:600">${Math.round(e.amount).toLocaleString("fr-FR")} Fcfa</td><td style="text-align:right;color:#888">${Math.round(cum).toLocaleString("fr-FR")} Fcfa</td></tr>`;}).join("");
+    return `<div style="margin-bottom:18px;page-break-inside:avoid"><div style="background:#1a5276;color:white;padding:6px 12px;border-radius:6px 6px 0 0;display:flex;justify-content:space-between"><strong>${dateLabel(k)}</strong><strong>${Math.round(tot).toLocaleString("fr-FR")} Fcfa</strong></div><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#f4f6f8"><th style="padding:5px 8px;text-align:left">#</th><th style="padding:5px 8px;text-align:left">Catégorie</th><th style="padding:5px 8px;text-align:left">Note</th><th style="padding:5px 8px;text-align:right">Montant</th><th style="padding:5px 8px;text-align:right">Cumul</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }).join("");
+  const html=`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"/><title>Rapport dépenses</title><style>body{font-family:Arial,sans-serif;font-size:13px;color:#1c1c1e;padding:20px;max-width:800px;margin:0 auto}h1{font-size:20px;color:#1a5276;margin-bottom:4px}.sub{color:#6b7280;font-size:12px;margin-bottom:16px}.kpi-row{display:flex;gap:10px;margin-bottom:16px}.kpi{background:#f4f6f8;border-radius:8px;padding:10px 14px;flex:1}.kpi-l{font-size:10px;color:#6b7280;margin-bottom:2px}.kpi-v{font-size:15px;font-weight:700}h2{font-size:13px;font-weight:700;color:#1a5276;margin:14px 0 6px;border-bottom:1px solid #dde1e7;padding-bottom:3px}table{width:100%;border-collapse:collapse}th,td{padding:5px 8px;border-bottom:1px solid #f4f6f8}th{background:#f4f6f8;font-size:11px;text-align:left}@media print{body{padding:0}}</style></head><body>
+  <h1>📒 Rapport de dépenses</h1>
+  <div class="sub">${from||to?`Du ${from||"…"} au ${to||"…"}`:"Toutes les dépenses"} · Exporté le ${new Date().toLocaleDateString("fr-FR")}</div>
+  <div class="kpi-row">
+    <div class="kpi"><div class="kpi-l">💼 Portefeuille</div><div class="kpi-v">${Math.round(wallet).toLocaleString("fr-FR")} Fcfa</div></div>
+    <div class="kpi"><div class="kpi-l">📤 Total dépensé</div><div class="kpi-v" style="color:#c0392b">${Math.round(totD).toLocaleString("fr-FR")} Fcfa</div></div>
+    <div class="kpi"><div class="kpi-l">✅ Solde</div><div class="kpi-v" style="color:${solde>=0?"#27ae60":"#c0392b"}">${Math.round(solde).toLocaleString("fr-FR")} Fcfa</div></div>
+    <div class="kpi"><div class="kpi-l">🏦 Total banque</div><div class="kpi-v">${Math.round(totalBank()).toLocaleString("fr-FR")} Fcfa</div></div>
+  </div>
+  ${bankAccounts.length?`<h2>Comptes bancaires</h2><table><thead><tr><th>Libellé</th><th>Type</th><th style="text-align:right">Solde</th></tr></thead><tbody>${bankRows}</tbody></table>`:""}
+  <h2>Résumé par catégorie</h2><table><thead><tr><th>Catégorie</th><th style="text-align:right">Montant</th><th style="text-align:right">%</th></tr></thead><tbody>${catRows}</tbody></table>
+  <h2>Détail par jour</h2>${dayRows}
+  <script>window.onload=()=>window.print();<\/script></body></html>`;
+  const win=window.open("","_blank"); if(win){win.document.write(html);win.document.close();}else showToast("Autorise les popups");
+});
+
+document.getElementById("import-file").addEventListener("change", function() {
+  const file=this.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try {
+      const p=JSON.parse(ev.target.result);
+      if(!p.data||typeof p.data!=="object") throw new Error();
+      Object.entries(p.data).forEach(([k,entries])=>{
+        if(!data[k]) data[k]=[];
+        entries.forEach(e=>{if(!data[k].find(x=>x.ts===e.ts)) data[k].push(e);});
+      });
+      if(p.wallet&&p.wallet>wallet){wallet=p.wallet;saveWal();}
+      saveData(); renderSaisie(); updateExportCount(); showToast("Importé ✓");
+    } catch { showToast("Fichier invalide"); }
+    this.value="";
+  };
+  reader.readAsText(file);
+});
+document.getElementById("import-label").addEventListener("click",()=>document.getElementById("import-file").click());
+
+function initExportTab() {
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById("export-from").value=today.slice(0,7)+"-01";
+  document.getElementById("export-to").value=today;
+  document.querySelector('.period-btn[data-period="month"]').classList.add("active");
+  updateExportCount();
+}
+
+/* ════════════════════════
+   TOAST
+════════════════════════ */
+function showToast(msg) {
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.style.display="block";
+  clearTimeout(t._t); t._t=setTimeout(()=>{t.style.display="none";},2200);
+}
+
+/* ════════════════════════
+   TABS & NAV
+════════════════════════ */
+let activeTab="saisie";
+function switchTab(name) {
+  activeTab=name;
+  ["saisie","resume","historique","stats","export"].forEach(t=>{
+    document.getElementById("tab-"+t).style.display=t===name?"block":"none";
+  });
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+  if(name==="resume")     renderResume();
+  if(name==="historique") renderHistorique();
+  if(name==="stats")      renderStats();
+  if(name==="export")     initExportTab();
+}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+
+document.getElementById("prev-day").addEventListener("click",()=>{ currentDate=new Date(currentDate.getTime()-86400000); renderSaisie(); });
+document.getElementById("next-day").addEventListener("click",()=>{
+  const tom=new Date(); tom.setHours(0,0,0,0); tom.setDate(tom.getDate()+1);
+  if(currentDate<tom){currentDate=new Date(currentDate.getTime()+86400000); renderSaisie();}
+});
+
+document.getElementById("add-btn").addEventListener("click",addEntry);
+document.getElementById("amount-input").addEventListener("keydown",e=>{if(e.key==="Enter")addEntry();});
+
+/* ════════════════════════
+   INIT
+════════════════════════ */
+loadAll(); buildCatSelect(); renderSaisie();
+</script>
+</body>
+</html>
